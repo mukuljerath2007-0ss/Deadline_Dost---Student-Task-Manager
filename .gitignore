@@ -1,0 +1,8 @@
+
+__pycache__/
+*.py[cod]
+.vscode/
+.venv/
+venv/
+academic_tasks.csv
+*_backup.py

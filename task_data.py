@@ -1,0 +1,3 @@
+# Shared task storage
+
+tasks = []
