@@ -14,7 +14,7 @@ def offline_plan(tasks):
     return "Basic plan (no AI key set). Work in this order:\n" + "\n".join(lines)
 
 def reply(question, tasks, profile):
-    key = os.environ.get("ANTHROPIC_API_KEY")
+    key = os.environ.get("GEMINI_API_KEY")
     if not key:
         return offline_plan(tasks)
     context = json.dumps({"today": date.today().isoformat(), "profile": profile, "pending_tasks": tasks})
