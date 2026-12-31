@@ -1,54 +1,29 @@
 # DEADLINE DOST – Student Task Manager
 
-A Python-based desktop application built using Tkinter to help students manage academic tasks, track deadlines, and monitor task completion.
+A student task manager with a Tkinter desktop app and a Flask website that share one SQLite database.
 
 ## Features
+Add, edit, delete and search tasks with priority; deadlines, reminders and alerts; pending and completed status; dashboard; light and dark themes; student profile; AI study assistant.
 
-- **Task Management:** Add, view, and delete academic tasks.
-- **Deadline Management:** Assign deadlines and identify upcoming, overdue, and due-today tasks.
-- **Data Management:** Save and load tasks using CSV file handling.
-- **Task Status:** Track pending and completed tasks.
-- **Dashboard:** View task statistics and upcoming deadlines.
-- **Theme Switching:** Switch between light and dark themes.
+## Run
+| App | Commands |
+|---|---|
+| Desktop | `python main.py` |
+| Website | `pip install -r requirements.txt` then `python run_web.py`, open http://127.0.0.1:5000 |
 
-## Technologies Used
+## Structure
+- `core/` shared storage, task rules, themes and AI
+- `desktop/` Tkinter app
+- `web/` Flask app, templates and static files
+- `tests/` automated tests
 
-- Python
-- Tkinter
-- CSV File Handling
-- Datetime
+## Data
+Tasks are stored in `data/tasks.db`. An existing `academic_tasks.csv` in the project folder is imported once. Both apps share data when run from the same folder on the same computer.
 
-## Project Structure
+## AI
+Set the `ANTHROPIC_API_KEY` environment variable for AI answers (paid; your question, profile and pending tasks are sent to Anthropic). Without it you get a basic ordered plan.
 
-```text
-DEADLINE-DOST/
-│
-├── main.py
-├── task_management.py
-├── deadline_management.py
-├── data_management.py
-├── task_data.py
-├── theme.py
-├── README.md
-├── requirements.txt
-└── .gitignore
-```
+## Tests
+`python -m unittest discover tests`
 
-## How to Run
-
-1. Install Python 3.x.
-2. Download or clone this repository.
-3. Open the project folder in VS Code or a terminal.
-4. Run:
-
-```bash
-python main.py
-```
-
-## Team Project
-
-Developed as a collaborative student project for Craftathon.
-
-## License
-
-This project is created for educational purposes.
+Developed as a collaborative student project for Craftathon. Created for educational purposes.

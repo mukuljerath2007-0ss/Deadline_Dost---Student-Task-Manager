@@ -1,2 +1,1 @@
-# No external Python packages required.
-# Uses Python standard library (Tkinter, CSV, datetime).
+Flask>=3.0  # website only; the desktop app needs just Python with Tkinter

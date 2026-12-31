@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEADLINE DOST - Student Task Manager</title>
+<style>{% for name, colors in themes.items() %}[data-theme="{{ name }}"]{ {% for k, v in colors.items() %}--{{ k }}:{{ v }};{% endfor %} }{% endfor %}</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script>try{document.documentElement.dataset.theme=localStorage.theme||"light"}catch(e){}</script>
+</head>
+<body>
+<header>DEADLINE DOST</header>
+<div class="layout">
+<nav>
+  <h2>MAIN MENU</h2>
+  <button data-page="dashboard">Dashboard</button>
+  <button data-page="tasks">Task Management</button>
+  <button data-page="deadlines">Deadline Management</button>
+  <button data-page="data">Data &amp; Status</button>
+  <button data-page="assistant">AI Assistant</button>
+  <button data-page="profile">My Profile</button>
+  <button id="theme">Switch to Dark Mode</button>
+</nav>
+<main>
+<section id="dashboard">
+  <h1 id="welcome">Welcome to Deadline Dost</h1>
+  <p>Here's your academic progress at a glance.</p>
+  <div class="stats">
+    <div>Total Tasks<b id="total">0</b></div><div>Pending Tasks<b id="pending">0</b></div>
+    <div>Completed Tasks<b id="completed">0</b></div><div>Overdue Tasks<b id="overdue">0</b></div>
+  </div>
+  <label class="wide">Overall progress: <span id="percent">0%</span><progress id="progress" max="100" value="0"></progress></label>
+  <h3>Upcoming Deadlines</h3>
+  <ul class="list" id="upcoming"></ul>
+  <button class="btn right" data-action="refresh">Refresh Dashboard</button>
+</section>
+<section id="tasks" class="center">
+  <form class="card" id="task-form" novalidate>
+    <h3>Create New Task</h3>
+    <label>Enter Task Name:<input name="task_name"></label>
+    <label>Enter Subject:<input name="subject"></label>
+    <label>Priority:<select name="priority"><option>High</option><option selected>Medium</option><option>Low</option></select></label>
+    <button class="btn">+ Add Task</button>
+  </form>
+  <div class="card">
+    <h3>Your Tasks</h3>
+    <input id="search" type="search" placeholder="Search tasks or subjects" aria-label="Search tasks">
+    <ul class="list select" id="task-list"></ul>
+    <button class="btn" data-action="edit">Edit Selected Task</button>
+    <button class="btn danger" data-action="delete">Delete Selected Task</button>
+    <button class="btn plain" data-action="show-all">Show All Tasks</button>
+  </div>
+</section>
+<section id="deadlines" class="center">
+  <h1>DEADLINE MANAGEMENT</h1>
+  <form id="deadline-form" class="center" novalidate>
+    <label>Enter Task Name<input name="task_name"></label>
+    <label>Enter Subject<input name="subject"></label>
+    <label>Enter Deadline<input name="deadline" type="date"></label>
+    <button class="btn">Add Task</button>
+  </form>
+  <h3>Task List</h3>
+  <ul class="list" id="deadline-list"></ul>
+  <button class="btn" data-view="all">Show All Tasks</button>
+  <button class="btn" data-view="upcoming">Upcoming Deadlines</button>
+  <button class="btn" data-view="overdue">Overdue Tasks</button>
+  <button class="btn" data-view="today">Tasks Due Today</button>
+  <button class="btn" data-view="reminders">Show Reminders</button>
+  <button class="btn danger" data-action="alert">Deadline Alert</button>
+</section>
+<section id="data" class="center">
+  <h1>DATA AND STATUS MANAGEMENT</h1>
+  <p>Manage your saved tasks and completion status</p>
+  <div class="table"><table>
+    <thead><tr><th>Task ID</th><th>Task Name</th><th>Subject</th><th>Deadline</th><th>Status</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <div class="row">
+    <button class="btn" data-action="load">Load Tasks</button>
+    <button class="btn" data-action="save">Save Tasks</button>
+    <button class="btn" data-filter="Pending">Pending Tasks</button>
+    <button class="btn" data-filter="Completed">Completed Tasks</button>
+    <button class="btn" data-mark="Completed">Mark Completed</button>
+    <button class="btn" data-mark="Pending">Mark Pending</button>
+  </div>
+</section>
+<section id="assistant" class="center">
+  <h1>AI ASSISTANT</h1>
+  <p>Ask for a study plan or help deciding what to do first.</p>
+  <form class="card" id="ai-form">
+    <label class="wide">Your question<input name="question" placeholder="What should I study today?" maxlength="1000"></label>
+    <button class="btn">Ask</button>
+    <div id="answer" aria-live="polite"></div>
+  </form>
+</section>
+<section id="profile" class="center">
+  <h1>MY PROFILE</h1>
+  <form class="card" id="profile-form" novalidate>
+    <div id="avatar">?</div>
+    <label>Name<input name="name" maxlength="100"></label>
+    <label>Course / Class<input name="course" maxlength="100"></label>
+    <label>College / School<input name="college" maxlength="100"></label>
+    <label>Study hours per day<input name="hours" type="number" min="1" max="16"></label>
+    <button class="btn">Save Profile</button>
+  </form>
+</section>
+</main>
+</div>
+<dialog><h3></h3><p></p><form method="dialog"><button class="btn">OK</button></form></dialog>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

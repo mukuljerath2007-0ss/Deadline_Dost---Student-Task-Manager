@@ -4,7 +4,9 @@ from tkinter import ttk
 
 from task_management import create_task_page
 from deadline_management import create_deadline_page
-from theme import THEMES
+from core import store
+from core.theme import THEMES
+from extras import create_ai_page, create_profile_page
 from data_management import create_data_status_page, load_tasks
 from datetime import date
 from task_data import tasks
@@ -12,6 +14,7 @@ from task_data import tasks
 # Theme settings
 current_theme = "light"
 theme_colors = THEMES[current_theme]
+store.init()
 load_tasks()
 
 # Main application window
@@ -68,7 +71,9 @@ menu_items = [
     "Dashboard",
     "Task Management",
     "Deadline Management",
-    "Data & Status"
+    "Data & Status",
+    "AI Assistant",
+    "My Profile"
 ]
 
 def create_dashboard(parent, theme_colors):
@@ -154,6 +159,11 @@ def create_dashboard(parent, theme_colors):
 
         stats_frame.grid_columnconfigure(index, weight=1)
 
+    progress_label = tk.Label(dashboard, bg=theme_colors["background"], fg=theme_colors["text"])
+    progress_label.pack(anchor="w", padx=25)
+    progress = ttk.Progressbar(dashboard, maximum=100)
+    progress.pack(fill="x", padx=25)
+
     # Upcoming deadlines
     upcoming_heading = tk.Label(
         dashboard,
@@ -201,6 +211,12 @@ def create_dashboard(parent, theme_colors):
         cards["Completed Tasks"].configure(text=str(completed))
         cards["Overdue Tasks"].configure(text=str(overdue))
 
+        percent = round(completed * 100 / total) if total else 0
+        progress["value"] = percent
+        progress_label.configure(text=f"Overall progress: {percent}%")
+        name = store.get_profile().get("name")
+        heading.configure(text=f"Welcome, {name}" if name else "Welcome to Deadline Dost")
+
         upcoming_list.delete(0, tk.END)
 
         upcoming_tasks = sorted(
@@ -240,6 +256,7 @@ def create_dashboard(parent, theme_colors):
             fg=theme_colors["text"]
         )
 
+        progress_label.configure(bg=theme_colors["background"], fg=theme_colors["text"])
         stats_frame.configure(bg=theme_colors["background"])
 
         for name, card in card_frames.items():
@@ -335,6 +352,12 @@ dashboard_page = create_dashboard(
 dashboard_page.pack(fill="both", expand=True)
 
 
+ai_page = create_ai_page(pages["AI Assistant"], theme_colors)
+ai_page.pack(fill="both", expand=True)
+profile_page = create_profile_page(pages["My Profile"], theme_colors)
+profile_page.pack(fill="both", expand=True)
+
+
 # Function to switch pages
 def show_page(page_name):
 
@@ -342,6 +365,10 @@ def show_page(page_name):
         page.pack_forget()
 
     pages[page_name].pack(fill="both", expand=True)
+
+    load_tasks()   # pick up changes made on the website
+    for view in (task_page, deadline_page, data_page):
+        view.refresh()
 
     if page_name == "Dashboard":
         dashboard_page.refresh_dashboard()
@@ -432,6 +459,8 @@ def toggle_theme():
     deadline_page.update_theme(theme_colors)
     data_page.update_theme(theme_colors)
     dashboard_page.update_theme(theme_colors)
+    ai_page.update_theme(theme_colors)
+    profile_page.update_theme(theme_colors)
 
     # Update sidebar heading
     menu_heading.configure(bg=theme_colors["sidebar"])

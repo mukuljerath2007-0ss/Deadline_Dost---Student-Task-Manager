@@ -3,7 +3,8 @@ import tkinter as tk
 from tkinter import messagebox
 from datetime import date
 from task_data import tasks
-from data_management import save_tasks
+from data_management import run
+from core import store
 
 
 def create_deadline_page(parent, theme_colors):
@@ -29,38 +30,8 @@ def create_deadline_page(parent, theme_colors):
             )
             return
 
-        try:
-            deadline = date.fromisoformat(deadline)
-        except ValueError:
-            messagebox.showerror(
-                "Error",
-                "Enter date as YYYY-MM-DD"
-            )
+        if not run(store.set_deadline, name, subject, deadline):
             return
-
-        matching_tasks = [
-            task for task in tasks
-            if task["task_name"].casefold() == name.casefold()
-            and task["subject"].casefold() == subject.casefold()
-        ]
-
-        if len(matching_tasks) == 0:
-            messagebox.showerror(
-                "Task Not Found",
-                "Please check the task name and subject."
-            )
-            return
-
-        if len(matching_tasks) > 1:
-            messagebox.showerror(
-                "Multiple Matches",
-                "Multiple tasks have the same name and subject."
-            )
-            return
-
-        matching_tasks[0]["deadline"] = deadline
-
-        save_tasks()
 
         messagebox.showinfo(
             "Success",
@@ -110,104 +81,26 @@ def create_deadline_page(parent, theme_colors):
                 )
 
 
-    # Upcoming Deadlines
+    def show(kind, label):
+        task_list.delete(0, tk.END)
+        for task in store.select(kind):
+            task_list.insert(tk.END, label.format(task["task_name"]))
+
     def upcoming_deadlines():
-        task_list.delete(0, tk.END)
+        show("upcoming", "{} - Upcoming")
 
-        for task in tasks:
-            if (
-                task["deadline"] is None
-                and task["status"] == "Pending"
-                and 0 < days <= 7
-            ):
-                continue
-
-            days = days_remaining(task["deadline"])
-
-            if 0 < days <= 7:
-                task_list.insert(
-                    tk.END,
-                    task["task_name"] + " - Upcoming"
-                )
-
-
-    # Overdue Tasks
     def overdue_tasks():
-        task_list.delete(0, tk.END)
+        show("overdue", "{} - Overdue")
 
-        for task in tasks:
-            if (
-                task["status"] == "Pending"
-                and days < 0
-            ):
-                continue
-
-            days = days_remaining(task["deadline"])
-            if days < 0:
-                task_list.insert(
-                    tk.END,
-                    task["task_name"] + " - Overdue"
-                )
-
-
-    # Tasks Due Today
     def due_today():
-        task_list.delete(0, tk.END)
+        show("today", "{} - Due Today")
 
-        for task in tasks:
-            if (
-                task["status"] == "Pending"
-                and days == 0
-            ):
-                continue
-
-            days = days_remaining(task["deadline"])
-
-            if days == 0:
-                task_list.insert(
-                    tk.END,
-                    task["task_name"] + " - Due Today"
-                )
-
-
-    # Add and Display Reminders
     def show_reminders():
-        reminders.clear()
+        show("reminders", "Reminder: {}")
 
-        for task in tasks:
-            if (
-                task["status"] == "Pending"
-                and 0 <= days <= 3
-            ):
-                continue
-
-            days = days_remaining(task["deadline"])
-
-            if 0 <= days <= 7:
-                reminders.append(task["task_name"])
-
-        task_list.delete(0, tk.END)
-
-        for reminder in reminders:
-            task_list.insert(
-                tk.END,
-                "Reminder: " + reminder
-            )
-
-
-    # Deadline Alert
     def deadline_alert():
-        for task in tasks:
-            if task["deadline"] is None:
-                continue
-
-            days = days_remaining(task["deadline"])
-
-            if 0 <= days <= 3:
-                messagebox.showwarning(
-                    "Deadline Alert",
-                    task["task_name"] + " deadline is approaching!"
-                )
+        for task in store.select("alert"):
+            messagebox.showwarning("Deadline Alert", task["task_name"] + " deadline is approaching!")
 
 
     # ---------------------------------
@@ -454,6 +347,8 @@ def create_deadline_page(parent, theme_colors):
 
     # Attach theme function to page
     deadline_frame.update_theme = update_theme
+    deadline_frame.refresh = display_tasks
+    display_tasks()
 
     # Apply initial theme
     update_theme(theme_colors)

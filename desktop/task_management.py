@@ -1,8 +1,8 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 from task_data import tasks
-import uuid
-from data_management import save_tasks,load_tasks
+from data_management import load_tasks, run
+from core import store
 
 
 def create_task_page(parent, theme_colors):
@@ -181,29 +181,24 @@ def create_task_page(parent, theme_colors):
     subject_entry.pack(pady=5)
 
 
+    priority_label = tk.Label(form_frame, text="Priority:", font=("Arial", 11, "bold"))
+    priority_label.pack(pady=5)
+    priority_box = ttk.Combobox(form_frame, values=store.PRIORITIES, state="readonly")
+    priority_box.set("Medium")
+    priority_box.pack()
+    editing = []   # id of the task being edited
+    shown = []     # ids in the same order as the list
+
     def add_task():
-        task_name = task_entry.get().strip()
-        subject = subject_entry.get().strip()
-
-        if not task_name or not subject:
-            messagebox.showwarning(
-                "Missing Information",
-                "Please enter both task name and subject."
-            )
-
-        else:
-            tasks.append({
-                "id": str(uuid.uuid4()),
-                "task_name": task_name,
-                "subject": subject,
-                "deadline": None,
-                "status": "Pending"
-            })
-            save_tasks()
+        values = (task_entry.get(), subject_entry.get(), priority_box.get())
+        action = (store.update_task, editing[0]) if editing else (store.add_task,)
+        if run(*action, *values):
+            editing.clear()
+            add_task_button.configure(text="+ Add Task")
             task_entry.delete(0, tk.END)
             subject_entry.delete(0, tk.END)
-            print(tasks)
-            display_tasks()
+            priority_box.set("Medium")
+        display_tasks()
 
 
     # Add task Button
@@ -233,48 +228,58 @@ def create_task_page(parent, theme_colors):
     task_listbox.pack(pady=15)
 
 
+    search_entry = tk.Entry(tasks_frame, font=("Arial", 11), width=50)
+    search_entry.pack(before=task_listbox)
+
+    def selected_id():
+        picked = task_listbox.curselection()
+        if not picked:
+            messagebox.showwarning("No Selection", "Please select a task first.")
+            return None
+        return shown[picked[0]]
+
     def delete_task():
-        selected_option = task_listbox.curselection()
-
-        if selected_option:
-            tasks.pop(selected_option[0])
-
-            save_tasks()
-
+        task_id = selected_id()
+        if task_id:
+            run(store.delete_task, task_id)
             display_tasks()
-        else:
-            messagebox.showwarning(
-                "No Selection",
-                "Please select a task to delete."
-            )
 
-    delete_task_button = ttk.Button(
-        tasks_frame,
-        text="Delete Selected Task",
-        command=delete_task,
-        style="Danger.TButton"
-    )
-    delete_task_button.pack(pady=10)
+    def edit_task():
+        task_id = selected_id()
+        task = next((t for t in tasks if t["id"] == task_id), None)
+        if task:
+            editing[:] = [task_id]
+            for entry, key in ((task_entry, "task_name"), (subject_entry, "subject")):
+                entry.delete(0, tk.END)
+                entry.insert(0, task[key])
+            priority_box.set(task["priority"])
+            add_task_button.configure(text="Save Changes")
+            canvas.yview_moveto(0)
+
+    ttk.Button(tasks_frame, text="Edit Selected Task", command=edit_task,
+               style="Primary.TButton").pack(pady=5)
+    ttk.Button(tasks_frame, text="Delete Selected Task", command=delete_task,
+               style="Danger.TButton").pack(pady=10)
 
     def display_tasks():
+        query = search_entry.get().strip().lower()
         task_listbox.delete(0, tk.END)
-
+        shown.clear()
         for task in tasks:
-            task_listbox.insert(
-                tk.END,
-                f"{task['task_name']} - {task['subject']}"
-            )
+            if query in f"{task['task_name']} {task['subject']}".lower():
+                shown.append(task["id"])
+                task_listbox.insert(tk.END, f"{task['task_name']} - {task['subject']} [{task['priority']}]")
+
+    search_entry.bind("<KeyRelease>", lambda event: display_tasks())
 
     def show_all_tasks():
         load_tasks()
+        search_entry.delete(0, tk.END)
         display_tasks()
 
-    show_button = ttk.Button(
-        tasks_frame,
-        text="Show All Tasks",
-        command=show_all_tasks
-    )
-    show_button.pack(pady=5)
+    ttk.Button(tasks_frame, text="Show All Tasks", command=show_all_tasks).pack(pady=5)
+    page_container.refresh = display_tasks
+    display_tasks()
 
     def update_theme(new_colors):
 
@@ -309,8 +314,11 @@ def create_task_page(parent, theme_colors):
             fg=new_colors["text"]
         )
 
+        priority_label.configure(bg=new_colors["surface"], fg=new_colors["text"])
+
         # Update input fields
-        for entry in [task_entry, subject_entry]:
+        for entry in [task_entry, subject_entry, search_entry]:
+            entry.configure(insertbackground=new_colors["text"])
             entry.configure(
                 bg=new_colors["entry"],
                 fg=new_colors["text"],
