@@ -1,79 +1,29 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
-import csv
-import os
-import uuid
 from datetime import date
 
 from task_data import tasks
+from core import store
 
-FILE = os.path.join(
-    os.path.dirname(__file__),
-    "academic_tasks.csv"
-)
-
-# Create CSV File
-def create_file():
-    if not os.path.exists(FILE):
-        with open(FILE, "w", newline="") as f:
-            writer = csv.writer(f)
-            writer.writerow([
-                "ID", "Task", "Subject", "Deadline", "Status"
-            ])
-
-# Load Tasks
 def load_tasks():
-    create_file()
-    loaded_tasks = []
+    rows = store.list_tasks()
+    for row in rows:
+        row["deadline"] = date.fromisoformat(row["deadline"]) if row["deadline"] else None
+    tasks[:] = rows
 
-    with open(FILE, "r", newline="") as f:
-        reader = csv.DictReader(f)
+# Run a change, show any error, then reload
+def run(action, *args):
+    try:
+        action(*args)
+        return True
+    except store.TaskError as e:
+        messagebox.showerror(e.title, str(e))
+        return False
+    finally:
+        load_tasks()
 
-        for row in reader:
-            deadline_value = row.get("Deadline", "")
-
-            try:
-                deadline = (
-                    date.fromisoformat(deadline_value)
-                    if deadline_value else None
-                )
-            except ValueError:
-                deadline = None
-
-            loaded_tasks.append({
-                "id": row.get("ID") or str(uuid.uuid4()),
-                "task_name": row.get("Task", ""),
-                "subject": row.get("Subject", ""),
-                "deadline": deadline,
-                "status": row.get("Status") or "Pending"
-            })
-    tasks.clear()
-    tasks.extend(loaded_tasks)
-
-# Save Task
 def save_tasks():
-    create_file()
-
-    with open(FILE, "w", newline="") as f:
-        fieldnames = [
-            "ID", "Task", "Subject", "Deadline", "Status"
-        ]
-
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-
-        for task in tasks:
-            writer.writerow({
-                "ID": task["id"],
-                "Task": task["task_name"],
-                "Subject": task["subject"],
-                "Deadline": (
-                    task["deadline"].isoformat()
-                    if task["deadline"] else ""
-                ),
-                "Status": task["status"]
-            })
-
+    messagebox.showinfo("Saved", "All changes are already saved to the database.")
 
 # Display Tasks
 def display_tasks(table, status="All"):
@@ -105,12 +55,9 @@ def update_status(table, status):
 
     task_id = str(table.item(selected[0])["values"][0])
 
-    for task in tasks:
-        if task["id"] == task_id:
-            task["status"] = status
-            break
+    if not run(store.set_status, task_id, status):
+        return
 
-    save_tasks()
     display_tasks(table)
 
     messagebox.showinfo("Success", "Status Updated")
@@ -221,8 +168,8 @@ def create_data_status_page(parent, theme_colors):
     )
 
     # Initialize and display shared tasks
-    create_file()
     display_tasks(table)
+    page.refresh = lambda: display_tasks(table)
 
     # Theme Update Function
     def update_theme(new_colors):

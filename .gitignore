@@ -6,3 +6,6 @@ __pycache__/
 venv/
 academic_tasks.csv
 *_backup.py
+*.db
+data/
+.env
